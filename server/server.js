@@ -1,29 +1,51 @@
 const express = require("express");
 const cors = require("cors");
+const mongoose = require("mongoose");
 
 const app = express();
-const PORT = 5000;
 
-app.use(cors());          // React se request allow
-app.use(express.json()); // JSON data read
+app.use(cors());
+app.use(express.json());
 
-// 🔐 Login API
-app.get("/", (req,res)=> {
-  res.send("Server is running");
-})
-app.get("/login",(req,res)=>{
-  res.send("Login API Working");
-});
-app.post("/login", (req, res) => {
-  const { username, password } = req.body;
+/* MongoDB Connection */
+mongoose.connect("mongodb://127.0.0.1:27017/sellerDB")
+.then(() => console.log("Database Connected"))
+.catch(err => console.log(err));
 
-  if (username === "admin" && password === "123") {
-    res.json({ success: true, message: "Login successful" });
-  } else {
-    res.status(401).json({ success: false, message: "Invalid credentials" });
-  }
+/* Seller Schema */
+const sellerSchema = new mongoose.Schema({
+  name: String,
+  email: String,
+  kyc: String
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+const Seller = mongoose.model("Seller", sellerSchema);
+
+/* GET Sellers */
+app.get("/sellers", async (req, res) => {
+  const sellers = await Seller.find();
+  res.json(sellers);
+});
+
+/* ADD Seller */
+app.post("/sellers", async (req, res) => {
+  const seller = new Seller(req.body);
+  await seller.save();
+  res.json(seller);
+});
+
+/* DELETE Seller */
+app.delete("/sellers/:id", async (req, res) => {
+  await Seller.findByIdAndDelete(req.params.id);
+  res.json({ message: "Deleted" });
+});
+
+/* UPDATE Seller */
+app.put("/sellers/:id", async (req, res) => {
+  const updated = await Seller.findByIdAndUpdate(req.params.id, req.body);
+  res.json(updated);
+});
+
+app.listen(5000, () => {
+  console.log("Server running on port 5000");
 });
